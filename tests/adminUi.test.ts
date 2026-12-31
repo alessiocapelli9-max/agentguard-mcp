@@ -109,6 +109,7 @@ function loadAdminSandbox(fetchImpl: (...args: unknown[]) => Promise<unknown>) {
     return {
         context,
         getEl,
+        listeners,
         fetchData: context.fetchData as () => Promise<void>,
         renderKeysTable: context.renderKeysTable as (list: unknown[]) => void,
         renderTenantsTable: context.renderTenantsTable as (
@@ -227,5 +228,99 @@ describe("Admin Console UI (public/admin.js)", () => {
             requestedUrls.some((u) => u.endsWith("/admin/circuits/acme%2Fprod%2Fpayments/reset")),
             `Expected URL-encoded circuit path, got: ${requestedUrls.join(", ")}`
         );
+    });
+
+    it("exports the filtered audit rows as CSV without formulas, and as unchanged JSON", async () => {
+        const files: { name: string; type: string; text: string }[] = [];
+        const logs = [
+            {
+                created_at: "2026-12-30T10:00:00.000Z",
+                action: "KEY_REVOKED",
+                tenant_id: "acme",
+                details: '=HYPERLINK("https://example.com","open"), first\nsecond',
+                ip_address: "127.0.0.1",
+            },
+            {
+                created_at: "2026-12-30T11:00:00.000Z",
+                action: "KEY_REVOKED",
+                tenant_id: "@acme",
+                details: null,
+            },
+            { created_at: "2026-12-30T12:00:00.000Z", action: "TENANT_CREATED", tenant_id: "globex" },
+        ];
+        const sandbox = loadAdminSandbox(async (url: unknown) => ({
+            ok: true,
+            status: 200,
+            json: async () =>
+                String(url).endsWith("/admin/audit-logs")
+                    ? { audit_logs: logs }
+                    : { calls_by_tool: [{ tool_name: "-cmd", count: 3 }] },
+        }));
+        let content = { type: "", text: "" };
+        Object.assign(sandbox.context, {
+            Blob: function (parts: string[], options: { type: string }) {
+                content = { type: options.type, text: parts.join("") };
+            },
+            URL: { createObjectURL: () => "blob:test", revokeObjectURL: () => {} },
+        });
+        (sandbox.context.document as Record<string, unknown>).createElement = () => ({
+            download: "",
+            click() {
+                files.push({ name: this.download, ...content });
+            },
+        });
+        const exportTable = sandbox.context.exportTable as (table: string, format: string) => void;
+
+        sandbox.getEl("searchAuditInput").value = "key_revoked";
+        await sandbox.fetchData();
+        assert.equal(sandbox.getEl("auditTableBody").innerHTML.includes("globex"), false);
+
+        exportTable("audit", "csv");
+        exportTable("audit", "json");
+        exportTable("usage", "csv");
+
+        assert.match(files[0].name, /^agentguard-audit-\d{4}-\d{2}-\d{2}\.csv$/);
+        assert.equal(
+            files[0].text,
+            "\uFEFFcreated_at,action,tenant_id,details,ip_address\r\n" +
+                "2026-12-30T10:00:00.000Z,KEY_REVOKED,acme," +
+                '"\'=HYPERLINK(""https://example.com"",""open""), first\nsecond",127.0.0.1\r\n' +
+                "2026-12-30T11:00:00.000Z,KEY_REVOKED,'@acme,,\r\n"
+        );
+        assert.match(files[1].name, /\.json$/);
+        assert.deepEqual(JSON.parse(files[1].text), logs.slice(0, 2));
+        assert.equal(files[2].text, "\uFEFFtool_name,count\r\n'-cmd,3\r\n");
+    });
+
+    it("filters the audit table on every change of the search text, also without a key", () => {
+        const sandbox = loadAdminSandbox(async () => ({ ok: true, status: 200, json: async () => ({}) }));
+        const search = sandbox.getEl("searchAuditInput");
+        const handlers = new Map<string, (...args: unknown[]) => void>();
+        search.addEventListener = (event, fn) => void handlers.set(event, fn);
+        for (const fn of sandbox.listeners.get("DOMContentLoaded") ?? []) fn();
+        vm.runInContext(
+            'allAuditCache = [{ action: "A", tenant_id: "acme" }, { action: "B", tenant_id: "globex" }]',
+            sandbox.context
+        );
+
+        search.value = "acme";
+        handlers.get("input")?.();
+
+        const html = sandbox.getEl("auditTableBody").innerHTML;
+        assert.ok(html.includes("acme"));
+        assert.equal(html.includes("globex"), false);
+    });
+
+    it("has export buttons for both tables and no inline scripts or event handlers", () => {
+        const html = fs.readFileSync(path.resolve("public/admin.html"), "utf8");
+        for (const table of ["usage", "audit"]) {
+            for (const format of ["csv", "json"]) {
+                assert.ok(
+                    html.includes(`data-action="export" data-table="${table}" data-format="${format}"`)
+                );
+            }
+        }
+        assert.doesNotMatch(html, /<[^>]*\son\w+\s*=/i);
+        assert.doesNotMatch(html, /<script(?![^>]*\ssrc=)/i);
     });
 });
