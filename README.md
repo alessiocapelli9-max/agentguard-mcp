@@ -11,9 +11,10 @@
 [![MCP Spec](https://img.shields.io/badge/MCP_Spec-1.30.0-purple.svg?style=flat-square)](https://modelcontextprotocol.io)
 [![Glama MCP server](https://glama.ai/mcp/servers/sreejith1357/agentguard-mcp/badges/score.svg)](https://glama.ai/mcp/servers/sreejith1357/agentguard-mcp)
 [![Docker Ready](https://img.shields.io/badge/Docker-Ready-2496ed.svg?style=flat-square)](Dockerfile)
+[![Good First Issues](https://img.shields.io/github/issues/sreejith1357/agentguard-mcp/good%20first%20issue?style=flat-square&color=7057ff&label=good%20first%20issues)](https://github.com/sreejith1357/agentguard-mcp/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square)](LICENSE)
 
-[Quickstart](#60-second-quickstart) • [Docs](docs/README.md) • [12 Tools](#the-12-mcp-tools) • [Architecture](#architecture) • [Threat Model](#threat-model-summary) • [Comparison](#comparison-with-alternatives) • [Security](SECURITY.md)
+[Quickstart](#60-second-quickstart) • [Docs](docs/README.md) • [12 Tools](#the-12-mcp-tools) • [Architecture](#architecture) • [Threat Model](#threat-model-summary) • [Comparison](#comparison-with-alternatives) • [Good First Issues](docs/GOOD_FIRST_ISSUES.md) • [Security](SECURITY.md)
 
 ---
 
@@ -187,5 +188,5 @@ AgentGuard MCP was developed with AI assistance and verified across multiple lay
 ## Ecosystem & License
 
 - **npm**: [`agentguard-mcp-server`](https://www.npmjs.com/package/agentguard-mcp-server) • **PyPI**: [`agentguard-mcp-sdk`](https://pypi.org/project/agentguard-mcp-sdk/) • **Glama**: [AgentGuard MCP](https://glama.ai/mcp/servers/sreejith1357/agentguard-mcp) (browse tools, score, and [MCP Inspector](https://glama.ai/mcp/inspector)) • **Metadata**: [`server.json`](server.json), [`glama.json`](glama.json), [`smithery.yaml`](smithery.yaml)
-- **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md), the documentation index in [docs/README.md](docs/README.md) (including starter issues and runbooks), runnable integrations in [examples/](examples/), deployment manifests in [deploy/](deploy/), and [ROADMAP.md](ROADMAP.md).
+- **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md), live [`good first issue` tickets](https://github.com/sreejith1357/agentguard-mcp/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), [docs/GOOD_FIRST_ISSUES.md](docs/GOOD_FIRST_ISSUES.md), the documentation index in [docs/README.md](docs/README.md), runnable integrations in [examples/](examples/), deployment manifests in [deploy/](deploy/), and [ROADMAP.md](ROADMAP.md).
 - **License**: Apache License 2.0 ([LICENSE](LICENSE) and [NOTICE](NOTICE)). Created by **Sreejith** ([@sreejith1357](https://github.com/sreejith1357)).
