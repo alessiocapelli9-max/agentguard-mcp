@@ -14,13 +14,20 @@ const COMMIT_SHA = "1111111111111111111111111111111111111111";
 const TAG_OBJ_SHA = "2222222222222222222222222222222222222222";
 const TARGET_SHA = "3333333333333333333333333333333333333333";
 
-function startMockServer(handler) {
+function startMockServer(handler: http.RequestListener): Promise<{ server: http.Server; apiBase: string }> {
     return new Promise((resolve) => {
         const server = http.createServer(handler);
         server.listen(0, "127.0.0.1", () => {
             const addr = server.address();
-            resolve({ server, apiBase: `http://127.0.0.1:${addr.port}` });
+            const port = typeof addr === "object" && addr !== null ? addr.port : 0;
+            resolve({ server, apiBase: `http://127.0.0.1:${port}` });
         });
+    });
+}
+
+function closeMockServer(server: http.Server): Promise<void> {
+    return new Promise((resolve, reject) => {
+        server.close((err) => (err ? reject(err) : resolve()));
     });
 }
 
@@ -72,7 +79,7 @@ test("resolveTagCommitSha resolves direct commits and dereferences annotated tag
         assert.equal(await resolveTagCommitSha("acme/direct", "v1", { apiBase }), COMMIT_SHA);
         assert.equal(await resolveTagCommitSha("acme/annotated", "v2", { apiBase }), TARGET_SHA);
     } finally {
-        server.close();
+        await closeMockServer(server);
     }
 });
 
@@ -107,9 +114,9 @@ test("verifyWorkflowActionPins reports verified, mismatch, and unverified status
         assert.equal(results[1].status, "mismatch");
         assert.equal(results[1].resolvedSha, TARGET_SHA);
         assert.equal(results[2].status, "unverified");
-        assert.match(results[2].error, /502/);
+        assert.match(results[2].error ?? "", /502/);
     } finally {
-        server.close();
+        await closeMockServer(server);
         fs.rmSync(tmp, { recursive: true, force: true });
     }
 });
