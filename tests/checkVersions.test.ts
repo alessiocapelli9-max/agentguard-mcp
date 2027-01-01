@@ -69,6 +69,20 @@ test("check-versions exits 0 when all manifests and tag match", () => {
 
 const DRIFT_CASES: ReadonlyArray<readonly [string, (r: string) => void]> = [
     [
+        "package.json",
+        (r) =>
+            writeFile(
+                r,
+                "package.json",
+                JSON.stringify({
+                    name: "agentguard-mcp",
+                    version: "1.9.9",
+                    mcpName: "io.github.acme/agentguard",
+                })
+            ),
+    ],
+    ["src/index.ts", (r) => writeFile(r, "src/index.ts", `export const SERVER_VERSION = "1.9.9";\n`)],
+    [
         "package-lock.json",
         (r) =>
             writeFile(
