@@ -4,17 +4,18 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import process from "node:process";
 
 const SCRIPT = path.resolve("scripts/check-versions.mjs");
 const VER = "2.0.0";
 
-function writeFile(root, rel, content) {
+function writeFile(root: string, rel: string, content: string): void {
     const full = path.join(root, rel);
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, content, "utf8");
 }
 
-function createFixture(version = VER) {
+function createFixture(version = VER): string {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "ag-versions-"));
     writeFile(
         root,
@@ -39,11 +40,7 @@ function createFixture(version = VER) {
     writeFile(root, "sdk/python/agentguard/__init__.py", `__version__ = "${version}"\n`);
     writeFile(root, "sdk/python/agentguard/client.py", `"""AgentGuard MCP v${version}."""\n`);
     writeFile(root, "sdk/python/agentguard/async_client.py", `"""AgentGuard MCP v${version}."""\n`);
-    writeFile(
-        root,
-        "sdk/python/tests/test_sdk.py",
-        `self.assertEqual(__version__, "${version}")\n`
-    );
+    writeFile(root, "sdk/python/tests/test_sdk.py", `self.assertEqual(__version__, "${version}")\n`);
     writeFile(root, "src/index.ts", `export const SERVER_VERSION = PACKAGE_VERSION;\n`);
     writeFile(
         root,
@@ -53,7 +50,7 @@ function createFixture(version = VER) {
     return root;
 }
 
-function runCheck(root, tag = `v${VER}`) {
+function runCheck(root: string, tag = `v${VER}`) {
     return spawnSync(process.execPath, [SCRIPT, "--root", root, "--tag", tag], {
         encoding: "utf8",
     });
@@ -70,7 +67,7 @@ test("check-versions exits 0 when all manifests and tag match", () => {
     }
 });
 
-for (const [label, mutate] of [
+const DRIFT_CASES: ReadonlyArray<readonly [string, (r: string) => void]> = [
     [
         "package-lock.json",
         (r) =>
@@ -98,6 +95,10 @@ for (const [label, mutate] of [
         (r) => writeFile(r, "sdk/python/pyproject.toml", `[project]\nversion = "1.9.9"\n`),
     ],
     [
+        "sdk/python/agentguard/__init__.py",
+        (r) => writeFile(r, "sdk/python/agentguard/__init__.py", `__version__ = "1.9.9"\n`),
+    ],
+    [
         "public/admin.html",
         (r) =>
             writeFile(
@@ -106,7 +107,9 @@ for (const [label, mutate] of [
                 `<title>Admin Console v1.9.9</title><span class="badge-v3">v${VER} Enterprise</span>\n`
             ),
     ],
-]) {
+];
+
+for (const [label, mutate] of DRIFT_CASES) {
     test(`check-versions fails fast on ${label} drift`, () => {
         const root = createFixture();
         try {
